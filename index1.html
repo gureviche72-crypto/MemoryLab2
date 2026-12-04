@@ -1,0 +1,971 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Лаборатория памяти</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Unbounded:wght@600;700&family=Nunito:wght@400;600;800&display=swap" rel="stylesheet">
+<style>
+:root{
+  --bg:#0b1118; --card:#141f2b; --card2:#1b2a38; --ink:#eaf3f8; --mut:#93a7b8;
+  --line:#22323f; --acc:#35a06f; --acc2:#6ee7a8; --gold:#f2c14e; --warn:#ef7d5b;
+  --sky:#58c1f0; --violet:#a78bfa; --pink:#f472b6; --r:16px;
+}
+*{box-sizing:border-box}
+html{scroll-behavior:smooth}
+body{
+  margin:0;font-family:'Nunito',system-ui,-apple-system,'Segoe UI',Roboto,sans-serif;font-size:17px;line-height:1.6;
+  background:radial-gradient(1200px 600px at 82% -12%,#13231f 0%,transparent 62%),var(--bg);
+  color:var(--ink);overflow-x:hidden
+}
+a{color:var(--acc2)}
+h1,h2,h3{margin:0 0 .4em}
+h1{font-family:'Unbounded','Nunito',sans-serif;font-size:clamp(1.45rem,3.4vw,2.05rem);line-height:1.22;letter-spacing:-.6px}
+@supports ((background-clip:text) or (-webkit-background-clip:text)){
+  h1{background:linear-gradient(96deg,#eaf3f8 0%,#6ee7a8 56%,#58c1f0 100%);-webkit-background-clip:text;background-clip:text;color:transparent}
+}
+h2{font-size:1.26rem;font-weight:800;margin:1.6em 0 .6em;position:relative;padding-left:14px}
+h2:before{content:'';position:absolute;left:0;top:.3em;bottom:.3em;width:4px;border-radius:4px;background:linear-gradient(180deg,var(--acc2),var(--sky))}
+h3{font-size:1.06rem;font-weight:800}
+p{margin:.5em 0}
+.lead{font-size:1.06rem;color:#b7c9d7;max-width:62ch}
+.hint{color:var(--mut);font-size:.94rem}
+.link{text-decoration:none;color:var(--acc2)}
+.spacer{flex:1}
+
+/* фон */
+.blobs{position:fixed;inset:0;z-index:-1;overflow:hidden;pointer-events:none}
+.blobs i{position:absolute;border-radius:50%;filter:blur(74px);opacity:.18;animation:drift 24s ease-in-out infinite alternate}
+.blobs i:nth-child(1){width:46vmax;height:46vmax;background:#1f7a54;left:-14vmax;top:-12vmax}
+.blobs i:nth-child(2){width:38vmax;height:38vmax;background:#1b5f86;right:-12vmax;top:8vmax;animation-delay:-6s}
+.blobs i:nth-child(3){width:34vmax;height:34vmax;background:#4b3b8f;left:22vmax;bottom:-16vmax;animation-delay:-12s}
+.blobs i:nth-child(4){width:26vmax;height:26vmax;background:#7d3b63;right:8vmax;bottom:-8vmax;animation-delay:-18s}
+@keyframes drift{from{transform:translate3d(0,0,0) scale(1)}to{transform:translate3d(5vmax,4vmax,0) scale(1.18)}}
+
+/* шапка */
+header{position:sticky;top:0;z-index:20;background:rgba(11,17,24,.84);backdrop-filter:blur(10px);border-bottom:1px solid var(--line)}
+.top{max-width:1060px;margin:0 auto;padding:10px 16px;display:flex;gap:12px;align-items:center;flex-wrap:wrap}
+.logo{font-family:'Unbounded',sans-serif;font-size:1.05rem;letter-spacing:.2px}
+.logo b{background:linear-gradient(90deg,var(--acc2),var(--sky));-webkit-background-clip:text;background-clip:text;color:transparent}
+.badge{background:#1a2733;border:1px solid var(--line);border-radius:999px;padding:4px 12px;font-size:.9rem;white-space:nowrap}
+.badge.pulse{animation:pop .5s}
+nav{max-width:1060px;margin:0 auto;padding:0 16px 12px;display:flex;gap:8px;flex-wrap:wrap}
+nav a{padding:8px 14px;border-radius:999px;text-decoration:none;color:var(--ink);border:1px solid var(--line);background:rgba(20,31,43,.65);font-size:.95rem;transition:transform .2s,color .2s,border-color .2s,box-shadow .25s}
+nav a:hover{color:var(--acc2);border-color:var(--acc);transform:translateY(-1px)}
+nav a.on{background:linear-gradient(120deg,var(--acc),#2a8f8f);color:#05130c;border-color:transparent;box-shadow:0 6px 18px rgba(53,160,111,.35)}
+main{max-width:1060px;margin:0 auto;padding:22px 16px 70px}
+footer{border-top:1px solid var(--line);color:var(--mut);font-size:.85rem;padding:18px 16px;text-align:center}
+
+/* кнопки */
+.btn{position:relative;overflow:hidden;display:inline-block;background:linear-gradient(120deg,var(--acc),#2e9a86);color:#05130c;border:0;border-radius:14px;padding:13px 22px;font:inherit;font-weight:800;cursor:pointer;text-decoration:none;text-align:center;transition:transform .16s,box-shadow .25s}
+.btn:hover{box-shadow:0 12px 28px rgba(53,160,111,.35);transform:translateY(-2px)}
+.btn:active{transform:scale(.97)}
+.btn.ghost{background:rgba(27,42,56,.85);color:var(--acc2);border:1px solid var(--line);box-shadow:none}
+.btn.ghost:hover{color:var(--ink);border-color:var(--acc)}
+.btn.sm{padding:8px 14px;font-size:.92rem;border-radius:11px}
+.btn:disabled{opacity:.5;cursor:default;transform:none;box-shadow:none}
+.ripple{position:absolute;border-radius:50%;transform:scale(0);background:rgba(255,255,255,.45);animation:rip .62s ease-out forwards;pointer-events:none}
+@keyframes rip{to{transform:scale(2.6);opacity:0}}
+
+/* блоки */
+.row{display:flex;gap:10px;flex-wrap:wrap;align-items:center;margin:14px 0}
+.cards3{display:grid;grid-template-columns:repeat(auto-fit,minmax(185px,1fr));gap:12px;margin:18px 0}
+.cards3>*{animation:rise .5s both}
+.cards3>*:nth-child(2){animation-delay:.06s}
+.cards3>*:nth-child(3){animation-delay:.12s}
+.cards3>*:nth-child(4){animation-delay:.18s}
+.stat{background:linear-gradient(160deg,var(--card2),var(--card));border:1px solid var(--line);border-radius:var(--r);padding:14px 16px;transition:transform .28s,border-color .28s,box-shadow .28s}
+.stat:hover{transform:translateY(-3px);border-color:var(--c,var(--acc));box-shadow:0 14px 32px rgba(0,0,0,.38)}
+.stat b{display:block;font-family:'Unbounded',sans-serif;font-size:1.45rem;color:var(--c,var(--acc2))}
+.stat small{color:var(--mut)}
+.panel{background:linear-gradient(160deg,rgba(27,42,56,.92),rgba(20,31,43,.92));border:1px solid var(--line);border-radius:18px;padding:18px;margin:14px 0}
+.pill{display:inline-block;background:#1a2733;border:1px solid var(--line);border-radius:999px;padding:4px 12px;font-size:.88rem}
+.gbar{display:flex;gap:10px;align-items:center;flex-wrap:wrap;margin-bottom:8px}
+
+/* главная: герой */
+.hero{display:grid;grid-template-columns:1.12fr .88fr;gap:16px;align-items:center;margin:4px 0 6px}
+@media(max-width:760px){.hero{grid-template-columns:1fr}.art{display:none}}
+.art-svg{width:100%;height:auto;max-height:270px}
+.fl{animation:float 7s ease-in-out infinite;transform-box:fill-box;transform-origin:center}
+.fl.b{animation-delay:-2s}.fl.c{animation-delay:-4s}.fl.d{animation-delay:-1s}
+@keyframes float{50%{transform:translateY(-9px)}}
+
+/* прогресс и график */
+.bar-progress{height:12px;background:#1c2a37;border-radius:999px;overflow:hidden;margin:8px 0}
+.bar-progress i{display:block;height:100%;border-radius:999px;background:linear-gradient(90deg,var(--acc2),var(--gold));box-shadow:0 0 14px rgba(242,193,78,.5);transition:width .6s}
+.chart14{display:grid;grid-template-columns:repeat(14,1fr);gap:6px;align-items:end;height:124px;margin:10px 0 4px}
+.chart14 .col{display:flex;flex-direction:column;justify-content:flex-end;align-items:center;height:100%}
+.chart14 .bar{width:100%;min-height:4px;border-radius:6px 6px 0 0;background:linear-gradient(180deg,var(--acc2),#2b7f60);animation:grow .7s cubic-bezier(.2,.8,.3,1) both}
+.chart14 .bar.zero{background:#22323f}
+.chart14 .col:hover .bar{box-shadow:0 0 16px rgba(110,231,168,.55)}
+.chart14 span{font-size:.7rem;color:var(--mut);margin-top:4px}
+@keyframes grow{from{transform:scaleY(.05);transform-origin:bottom}to{transform:scaleY(1)}}
+.ranks{display:flex;gap:6px;flex-wrap:wrap;margin:10px 0}
+.rank{padding:6px 12px;border-radius:999px;border:1px dashed var(--line);font-size:.88rem;color:var(--mut);transition:.2s}
+.rank.on{background:#3a3216;border:1px solid var(--gold);color:#ffeda6;font-weight:800;box-shadow:0 0 18px rgba(242,193,78,.35)}
+.rank.past{background:#1c2c24;border-color:#2f4a3c;color:var(--acc2)}
+
+/* списки и уроки */
+.list{display:grid;gap:10px}
+.item{background:linear-gradient(160deg,rgba(27,42,56,.85),rgba(20,31,43,.9));border:1px solid var(--line);border-radius:14px;padding:14px 16px;display:flex;gap:12px;align-items:flex-start;animation:rise .45s both;transition:transform .25s,border-color .25s}
+.list>.item:nth-child(2){animation-delay:.04s}
+.list>.item:nth-child(3){animation-delay:.08s}
+.list>.item:nth-child(4){animation-delay:.12s}
+.list>.item:nth-child(5){animation-delay:.16s}
+.list>.item:nth-child(6){animation-delay:.2s}
+.list>.item:nth-child(7){animation-delay:.24s}
+.list>.item:nth-child(8){animation-delay:.28s}
+.item:hover{transform:translateX(4px);border-color:var(--acc)}
+.item .num{font-family:'Unbounded',sans-serif;color:var(--acc2);min-width:2.2em}
+.item .grow{flex:1}
+.item.done{background:#152a22;border-color:#2c4438}
+.tag{display:inline-block;font-size:.78rem;color:#05130c;background:var(--acc2);border-radius:999px;padding:1px 10px;margin-left:8px;animation:pop .4s}
+@keyframes rise{from{opacity:0;transform:translateY(10px)}to{opacity:1;transform:none}}
+@keyframes pop{from{transform:scale(.3);opacity:0}to{transform:none;opacity:1}}
+
+/* варианты ответов */
+.opts{display:grid;gap:10px;margin-top:14px}
+.opt{background:rgba(20,31,43,.95);border:2px solid var(--line);border-radius:13px;padding:13px 16px;font:inherit;font-size:1rem;cursor:pointer;text-align:left;color:var(--ink);transition:transform .18s,border-color .18s,background .18s}
+.opt:hover{border-color:var(--acc);transform:translateY(-2px)}
+.opt.ok{background:#1d3a2b;border-color:var(--acc2);animation:pop .3s}
+.opt.bad{background:#3a231d;border-color:var(--warn)}
+input[type=checkbox]{accent-color:#35a06f;width:20px;height:20px;margin-top:3px}
+
+/* карточки-пары 3D */
+.cards{display:grid;grid-template-columns:repeat(var(--cols),1fr);gap:10px;max-width:520px;margin:0 auto;perspective:900px}
+.card{position:relative;aspect-ratio:1/1;background:none;border:0;padding:0;cursor:pointer;animation:rise .4s both}
+.card .face{position:absolute;inset:0;display:grid;place-items:center;border-radius:14px;border:1px solid var(--line);backface-visibility:hidden;-webkit-backface-visibility:hidden;transition:transform .38s cubic-bezier(.3,.8,.4,1)}
+.card .front{background:linear-gradient(150deg,#1d3040,#131f2a)}
+.card .front:after{content:'?';font-family:'Unbounded',sans-serif;color:#3d5b70;font-size:1.3rem}
+.card .back{background:linear-gradient(150deg,#1f3f31,#14261f);font-size:1.9rem;transform:rotateY(180deg)}
+.card.flip .front,.card.done .front{transform:rotateY(-180deg)}
+.card.flip .back,.card.done .back{transform:rotateY(0)}
+.card.done .back{border-color:var(--acc2);box-shadow:0 0 20px rgba(110,231,168,.45)}
+.card:hover .front{border-color:var(--acc)}
+
+/* эхо */
+.bigseq{font-family:'Unbounded',sans-serif;font-size:2.6rem;text-align:center;min-height:1.4em;letter-spacing:8px;color:var(--acc2)}
+.bigseq b{display:inline-block;animation:pop .3s}
+.pad{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;max-width:320px;margin:14px auto}
+.key{background:linear-gradient(160deg,#1e2f3d,#16232e);border:2px solid var(--line);border-radius:13px;padding:14px;font:inherit;font-size:1.2rem;cursor:pointer;color:var(--ink);transition:.18s}
+.key:hover{border-color:var(--acc2);transform:translateY(-2px)}
+.ans{font-family:'Unbounded',sans-serif;font-size:1.7rem;text-align:center;letter-spacing:4px;min-height:1.3em;border-bottom:2px dashed var(--line);margin-bottom:10px}
+.ans.ok{color:var(--acc2)}
+.ans.bad{color:var(--warn)}
+.eq{font-family:'Unbounded',sans-serif;font-size:1.8rem;text-align:center;margin:12px 0;letter-spacing:3px}
+.tiles{display:flex;flex-wrap:wrap;justify-content:center;margin:8px 0 4px}
+.tile{display:inline-grid;place-items:center;min-width:46px;height:54px;margin:4px;border-radius:13px;background:linear-gradient(160deg,#26394a,#16232f);border:1px solid var(--line);font-family:'Unbounded',sans-serif;font-size:1.15rem;box-shadow:0 6px 14px rgba(0,0,0,.35);animation:pop .35s both}
+input.key{width:100%;text-align:center;font-size:1.25rem}
+
+/* таймер */
+.timer{height:10px;background:#1c2a37;border-radius:999px;overflow:hidden;margin:10px 0}
+.timer i{display:block;height:100%;border-radius:999px;background:linear-gradient(90deg,var(--acc2),var(--gold));transition:width .1s linear}
+.timer.low i{background:linear-gradient(90deg,var(--gold),var(--warn));animation:blinkbar .5s infinite alternate}
+@keyframes blinkbar{to{opacity:.55}}
+
+/* реакция */
+.field{position:relative;height:280px;background:radial-gradient(circle at 50% 45%,#16232f,#0f1822);border-radius:16px;overflow:hidden;border:1px solid var(--line)}
+.target{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);width:132px;height:132px;border-radius:50%;border:0;font:inherit;font-size:1rem;cursor:pointer;background:#26384a;color:#cfdcd4;transition:background .15s,transform .15s}
+.target.ready{background:radial-gradient(circle at 35% 30%,#8df5bd,#2f9a6d);color:#05130c;box-shadow:0 0 0 0 rgba(110,231,168,.6);animation:ring 1s infinite}
+@keyframes ring{to{box-shadow:0 0 0 26px rgba(110,231,168,0)}}
+
+/* игры: плитки */
+.gcard{position:relative;overflow:hidden;background:linear-gradient(160deg,#182734,#121c26);border:1px solid var(--line);border-radius:18px;padding:16px;transition:transform .3s,border-color .3s,box-shadow .3s}
+.gcard:before{content:'';position:absolute;inset:-45% 35% 45% -25%;background:radial-gradient(circle at 35% 35%,var(--g1,#6ee7a8),transparent 64%);opacity:.24;filter:blur(20px)}
+.gcard>*{position:relative}
+.gcard:hover{transform:translateY(-4px);border-color:var(--g1,var(--acc));box-shadow:0 18px 36px rgba(0,0,0,.42)}
+.gicon{font-size:1.7rem;margin-bottom:6px;filter:drop-shadow(0 4px 10px rgba(0,0,0,.5))}
+.stars{display:inline-block;line-height:1}
+.stars .st{display:inline-block;font-style:normal;font-size:1.3rem;color:#33465a;margin-right:2px}
+.stars .st.on{color:var(--gold);text-shadow:0 0 12px rgba(242,193,78,.6);animation:pop .45s both}
+
+/* сова и реплика */
+.owlbox{display:flex;gap:12px;align-items:center;margin:16px 0}
+.owl{flex:0 0 auto;filter:drop-shadow(0 10px 20px rgba(0,0,0,.45));animation:bob 4s ease-in-out infinite}
+.owl .pup{transform-box:fill-box;transform-origin:center;animation:blink 5s infinite}
+@keyframes blink{0%,92%,100%{transform:scaleY(1)}96%{transform:scaleY(.12)}}
+@keyframes bob{50%{transform:translateY(-5px)}}
+.bubble{position:relative;background:linear-gradient(160deg,#1b2a38,#141f2b);border:1px solid var(--line);border-radius:16px;padding:10px 14px;font-size:.95rem;color:#cfe0ec}
+.bubble:before{content:'';position:absolute;left:-7px;top:50%;width:12px;height:12px;background:#182739;border-left:1px solid var(--line);border-bottom:1px solid var(--line);transform:translateY(-50%) rotate(45deg)}
+.result{text-align:center;background:linear-gradient(160deg,rgba(27,42,56,.95),rgba(20,31,43,.95));border:1px solid var(--line);border-radius:20px;padding:24px;margin-top:14px;animation:rise .45s both}
+
+/* конфетти */
+.confetti{position:fixed;inset:0;pointer-events:none;z-index:99;overflow:hidden}
+.confetti i{position:absolute;top:-16px;width:9px;height:14px;border-radius:2px;animation:fall linear forwards}
+@keyframes fall{to{transform:translateY(108vh) rotate(760deg);opacity:.15}}
+
+@media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<div class="blobs"><i></i><i></i><i></i><i></i></div>
+<header>
+  <div class="top">
+    <div class="logo">Лаборатория <b>памяти</b></div>
+    <div class="spacer"></div>
+    <span class="badge" id="topstars">★ 0</span>
+    <span class="badge" id="toprank">Ученик</span>
+    <button class="btn sm ghost" id="fontBtn" title="Размер текста">А±</button>
+  </div>
+  <nav id="nav">
+    <a href="#home">Главная</a>
+    <a href="#lessons">Уроки</a>
+    <a href="#games">Игры</a>
+    <a href="#tips">Подсказки</a>
+    <a href="#notes">Рассказы</a>
+    <a href="#cabinet">Личный кабинет</a>
+  </nav>
+</header>
+<main id="view"></main>
+<footer>Учебный проект. Материалы носят образовательный характер и не заменяют консультацию врача.</footer>
+
+<script>
+/* ---------- ДАННЫЕ ---------- */
+const EMBED = {
+  meta:{name:"Лаборатория памяти", version:"4.0"},
+  ranks:[
+    {stars:0,name:"Ученик"},{stars:12,name:"Школьник"},{stars:35,name:"Студент"},
+    {stars:70,name:"Специалист"},{stars:120,name:"Доцент"},{stars:180,name:"Профессор"},
+    {stars:260,name:"Академик"}
+  ],
+  games:[
+    {id:"pairs",   title:"Пары",             skill:"Зрительная память",   desc:"Найдите одинаковые карточки за меньшее число ходов."},
+    {id:"echo",    title:"Эхо",              skill:"Слухоречевая память", desc:"Запомните и повторите последовательность цифр."},
+    {id:"odd",     title:"Лишнее слово",     skill:"Мышление и речь",     desc:"Найдите слово, которое не подходит к остальным."},
+    {id:"anagram", title:"Собери слово",     skill:"Речь и грамотность",  desc:"Составьте слово из перемешанных букв."},
+    {id:"count",   title:"Быстрый счёт",     skill:"Внимание и счёт",     desc:"Решите пример, пока не вышло время."},
+    {id:"reaction",title:"Реакция",          skill:"Скорость и внимание", desc:"Нажмите на круг, как только он станет зелёным."},
+    {id:"sim",     title:"Близкие по смыслу",skill:"Словарный запас",     desc:"Подберите синоним к слову."}
+  ],
+  lessons:[
+    {id:1,w:1,t:"Как работает память",min:12,g:"Сделать первый замер и понять, что запоминается легче.",
+     a:["Назовите вслух 10 слов: стол, окно, чашка, хлеб, ключ, лампа, дождь, кот, книга, сад. Запишите те, что запомнили.","Перечитайте список и отметьте, каких слов вспомнилось больше: предметов или отвлечённых.","Закончите фразу письменно: «Мне легче запоминать…»"]},
+    {id:2,w:1,t:"Внимание: что вокруг",min:10,g:"Тренировать произвольное внимание.",
+     a:["Оглядите комнату и назовите 7 предметов зелёного или коричневого цвета.","Закройте глаза и вспомните, где лежат три вещи: ключи, очки, телефон.","Проверьте себя и отметьте, сколько угадали."]},
+    {id:3,w:1,t:"Имена и лица",min:12,g:"Связать имя с образом.",
+     a:["Вспомните трёх знакомых и произнесите их имена вслух.","К каждому имени придумайте образ-подсказку (Ирина — ирис).","Запишите три пары «имя — образ» и проверьте себя вечером."]},
+    {id:4,w:1,t:"Список без бумажки",min:10,g:"Удержать список из 5 дел в голове.",
+     a:["Составьте список из 5 дел на сегодня.","Запомните его, проговаривая каждое дело с движением руки.","Через час проверьте, что помните, не подглядывая."]},
+    {id:5,w:1,t:"Метод историй",min:14,g:"Связать слова в сюжет.",
+     a:["Возьмите слова: мост, чайник, лиса, зонт, письмо.","Придумайте короткую историю, где они встречаются по порядку.","Расскажите историю вслух и воспроизведите слова через 10 минут."]},
+    {id:6,w:1,t:"Повторение с интервалом",min:10,g:"Понять пользу повторения через время.",
+     a:["Выучите 6 слов любым способом.","Повторите их через 15 минут, потом через час.","Запишите, сколько слов удержалось после второго повторения."]},
+    {id:7,w:1,t:"Итог недели",min:15,g:"Сравнить результат с первым занятием.",
+     a:["Повторите тест 10 слов из первого занятия.","Сравните число с первым разом и запишите разницу.","Сделайте вывод: какой приём помогал вам больше всего."]},
+    {id:8,w:2,t:"Словарь: синонимы",min:12,g:"Расширять активный словарь.",
+     a:["Подберите по два синонима к словам: красивый, быстрый, грустный.","Запишите их и употребите каждый в короткой фразе.","Пройдите игру «Близкие по смыслу», уровень 1."]},
+    {id:9,w:2,t:"Антонимы",min:10,g:"Тренировать гибкость речи.",
+     a:["Назовите антонимы к словам: широкий, тёмный, начало, тихо, рано.","Придумайте фразу с двумя антонимами: «Было тихо, а стало громко».","Повторите упражнение вечером без подсказки."]},
+    {id:10,w:2,t:"Игра со словом",min:12,g:"Работать с буквенным составом слова.",
+     a:["Составьте из букв слова «ЛАМПА» как можно больше новых слов.","Пройдите игру «Собери слово», уровень 1.","Запишите три самых длинных слова, которые получились."]},
+    {id:11,w:2,t:"Пословицы и смысл",min:12,g:"Понимать переносный смысл.",
+     a:["Вспомните три пословицы о труде и терпении.","Объясните своими словами смысл одной из них.","Подберите жизненный пример, где она подходит."]},
+    {id:12,w:2,t:"Пересказ короткого текста",min:15,g:"Удерживать логику текста.",
+     a:["Прочитайте небольшую заметку или абзац книги.","Перескажите её вслух в трёх предложениях.","Запишите пересказ и сверьте с текстом: что потерялось."]},
+    {id:13,w:2,t:"Описание словами",min:12,g:"Находить точные слова.",
+     a:["Выберите предмет рядом и опишите его пятью прилагательными.","Опишите дорогу до магазина так, чтобы её прошёл другой человек.","Прочитайте вслух и уберите лишние слова."]},
+    {id:14,w:2,t:"Итог недели: рассказ",min:15,g:"Связать речь в связный текст.",
+     a:["Напишите рассказ из пяти предложений о вчерашнем дне.","Прочитайте его вслух и отметьте места, где сбились.","Сократите текст на треть, не потеряв смысл."]},
+    {id:15,w:3,t:"Метод мест",min:15,g:"Запоминать список через комнату.",
+     a:["Выберите знакомую комнату и мысленно расставьте 5 предметов по углам.","Повесьте на каждый угол по одному слову из списка.","Пройдите комнату в уме и назовите все 5 слов."]},
+    {id:16,w:3,t:"Числа и даты",min:12,g:"Удерживать числа в памяти.",
+     a:["Запомните три даты: 12 апреля 1961, 9 мая 1945, 1 сентября.","Свяжите каждую дату с образом или событием.","Через 20 минут назовите их по памяти."]},
+    {id:17,w:3,t:"Слушание",min:12,g:"Тренировать слуховую память.",
+     a:["Включите короткие новости на 2 минуты.","Перескажите вслух три услышанных факта.","Проверьте себя по тексту новости."]},
+    {id:18,w:3,t:"Рифма",min:10,g:"Связывать слова звуком.",
+     a:["Подберите рифмы к словам: дорога, окно, чай.","Составьте четверостишие из подобранных пар.","Прочитайте вслух и запомните его."]},
+    {id:19,w:3,t:"План текста",min:14,g:"Структурировать информацию.",
+     a:["Прочитайте страницу любой книги.","Составьте план из четырёх пунктов.","Перескажите текст, глядя только на план."]},
+    {id:20,w:3,t:"Внимание на детали",min:10,g:"Замечать мелочи.",
+     a:["Рассмотрите фото или картинку 30 секунд.","Отвернитесь и назовите пять деталей.","Посмотрите снова и отметьте, что пропустили."]},
+    {id:21,w:3,t:"Итог недели: три приёма",min:15,g:"Выбрать рабочие приёмы.",
+     a:["Выберите три приёма из этой недели.","Примените каждый к списку из 6 слов.","Запишите, какой приём дал лучший результат."]},
+    {id:22,w:4,t:"Счёт в уме",min:12,g:"Держать внимание на числах.",
+     a:["Пройдите игру «Быстрый счёт», уровень 2.","Посчитайте стоимость трёх покупок без калькулятора.","Проверьте себя на калькуляторе."]},
+    {id:23,w:4,t:"Дорога по памяти",min:12,g:"Восстанавливать маршрут.",
+     a:["Вспомните дорогу до ближайшей аптеки.","Назовите пять ориентиров по порядку.","Пройдите маршрут и проверьте, что забыли."]},
+    {id:24,w:4,t:"Рецепт по памяти",min:14,g:"Удерживать последовательность действий.",
+     a:["Выберите простой рецепт из пяти шагов.","Запомните шаги, не записывая.","Приготовьте блюдо и сверьтесь с рецептом после."]},
+    {id:25,w:4,t:"Диалог по телефону",min:12,g:"Удерживать информацию на слух.",
+     a:["Попросите близкого продиктовать три поручения.","Повторите их вслух сразу после разговора.","Выполните и отметьте, что не забыли."]},
+    {id:26,w:4,t:"Новые слова",min:12,g:"Обогащать словарь.",
+     a:["Найдите три незнакомых слова в книге или газете.","Запишите их значения своими словами.","Употребите каждое в предложении."]},
+    {id:27,w:4,t:"Карта маршрута",min:12,g:"Тренировать пространственную память.",
+     a:["Нарисуйте схему своей квартиры по памяти.","Отметьте, где стоят пять предметов.","Сверьте с реальностью и дорисуйте пропущенное."]},
+    {id:28,w:4,t:"Опишите фотографию",min:14,g:"Связывать зрительное и речевое.",
+     a:["Посмотрите на фото 20 секунд.","Опишите его вслух в пяти предложениях, не подглядывая.","Посмотрите снова и добавьте пропущенные детали."]},
+    {id:29,w:4,t:"Итоговый тест",min:15,g:"Измерить результат месяца.",
+     a:["Повторите тест 10 слов из урока 1.","Пройдите три игры на выбор и запишите результат.","Сравните с началом месяца."]},
+    {id:30,w:4,t:"Итог месяца",min:15,g:"Закрепить привычку.",
+     a:["Выберите два приёма, которые помогали чаще всего.","Составьте план занятий на следующий месяц.","Запишите его в разделе «Рассказы»."]}
+  ],
+  tips:[
+    {t:"Сон",d:"7–8 часов сна. Во сне мозг закрепляет то, что выучили днём."},
+    {t:"Движение",d:"30 минут ходьбы в день улучшают кровоснабжение мозга."},
+    {t:"Вода",d:"Стакан воды каждые 2–3 часа. Обезвоживание ухудшает внимание."},
+    {t:"Новое",d:"Каждую неделю осваивайте мелкое новое дело: рецепт, маршрут, слово."},
+    {t:"Общение",d:"Разговор с людьми тренирует речь и слуховую память лучше любого приложения."},
+    {t:"Пауза",d:"После 40 минут работы делайте 5 минут отдыха без экрана."},
+    {t:"Запись",d:"Записывайте важное от руки: письмо включает моторную память."},
+    {t:"Порядок",d:"Постоянное место для ключей и очков разгружает память."}
+  ],
+  notes:["Моё первое воспоминание","Дорога в школу","Бабушкин рецепт","Праздник, который запомнился","Самый удачный день"]
+};
+
+const ODD = [
+  {w:["яблоко","груша","слива","картофель"],a:"картофель"},
+  {w:["молоко","кефир","сметана","хлеб"],a:"хлеб"},
+  {w:["шарф","шапка","перчатки","ботинки"],a:"ботинки"},
+  {w:["роза","тюльпан","ромашка","сосна"],a:"сосна"},
+  {w:["зима","весна","лето","утро"],a:"утро"},
+  {w:["вторник","четверг","суббота","декабрь"],a:"декабрь"},
+  {w:["храбрый","смелый","отважный","ленивый"],a:"ленивый"},
+  {w:["бежать","идти","шагать","спать"],a:"спать"},
+  {w:["Москва","Париж","Лондон","Волга"],a:"Волга"},
+  {w:["квадрат","круг","треугольник","линейка"],a:"линейка"},
+  {w:["врач","учитель","шофёр","больница"],a:"больница"},
+  {w:["радость","грусть","восторг","удивление"],a:"грусть"}
+];
+const SYN = [
+  {word:"быстрый",a:"скорый",o:["тихий","узкий","тяжёлый"]},
+  {word:"красивый",a:"прекрасный",o:["старый","простой","мелкий"]},
+  {word:"грустный",a:"печальный",o:["весёлый","громкий","новый"]},
+  {word:"большой",a:"огромный",o:["узкий","лёгкий","редкий"]},
+  {word:"храбрый",a:"смелый",o:["робкий","сонный","тихий"]},
+  {word:"умный",a:"смышлёный",o:["шумный","ленивый","пустой"]},
+  {word:"тихий",a:"негромкий",o:["яркий","острый","полный"]},
+  {word:"старый",a:"ветхий",o:["новый","быстрый","сладкий"]},
+  {word:"труд",a:"работа",o:["отдых","сон","шум"]},
+  {word:"дом",a:"жилище",o:["дорога","дерево","поле"]},
+  {word:"друг",a:"приятель",o:["сосед","чужой","прохожий"]},
+  {word:"начало",a:"старт",o:["конец","середина","пауза"]}
+];
+const ANAGRAM = ["лампа","книга","окно","дорога","память","зеркало","колесо","тетрадь","картина","музыка","берег","молоко","часы","лестница","письмо","радуга","яблоко","кувшин"];
+
+const GICON={pairs:"🃏",echo:"🔢",odd:"🧠",anagram:"🔤",count:"➗",reaction:"⚡",sim:"💬"};
+const GCOL={pairs:"#f472b6",echo:"#58c1f0",odd:"#f2c14e",anagram:"#a78bfa",count:"#6ee7a8",reaction:"#ef7d5b",sim:"#35d0a0"};
+
+const ART = `
+<svg class="art-svg" viewBox="0 0 340 260" role="img" aria-label="Колба с мозгом, карточки и звёзды">
+  <defs>
+    <linearGradient id="ga" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#6ee7a8"/><stop offset="1" stop-color="#58c1f0"/></linearGradient>
+    <linearGradient id="gb" x1="0" y1="1" x2="1" y2="0"><stop offset="0" stop-color="#a78bfa"/><stop offset="1" stop-color="#f472b6"/></linearGradient>
+    <radialGradient id="gg" cx=".5" cy=".5" r=".5"><stop offset="0" stop-color="#6ee7a8" stop-opacity=".5"/><stop offset="1" stop-color="#6ee7a8" stop-opacity="0"/></radialGradient>
+  </defs>
+  <circle cx="170" cy="132" r="118" fill="url(#gg)"/>
+  <path d="M150 62 h40 v32 l34 96 a18 18 0 0 1 -17 24 h-74 a18 18 0 0 1 -17 -24 l34 -96 z" fill="none" stroke="url(#ga)" stroke-width="3"/>
+  <path d="M129 150 q41 24 82 0 l6 16 a16 16 0 0 1 -15 22 h-64 a16 16 0 0 1 -15 -22 z" fill="url(#ga)" opacity=".32"/>
+  <rect x="146" y="54" width="48" height="8" rx="4" fill="#93a7b8"/>
+  <g stroke="url(#gb)" stroke-width="3" fill="none" stroke-linecap="round">
+    <path d="M170 120 c-16 0 -24 -12 -18 -22 c6 -10 22 -8 24 2 c4 -12 22 -12 26 0 c4 12 -8 22 -20 20"/>
+    <path d="M170 120 v16"/>
+  </g>
+  <g class="fl a"><rect x="24" y="46" width="46" height="58" rx="9" fill="#1b2a38" stroke="#58c1f0" stroke-width="2"/><text x="47" y="84" font-size="22" text-anchor="middle" fill="#58c1f0" font-family="sans-serif">7</text></g>
+  <g class="fl b"><rect x="262" y="36" width="52" height="44" rx="9" fill="#1b2a38" stroke="#f2c14e" stroke-width="2"/><text x="288" y="68" font-size="22" text-anchor="middle" fill="#f2c14e" font-family="sans-serif">А</text></g>
+  <g class="fl c"><circle cx="288" cy="200" r="7" fill="#f472b6"/><circle cx="56" cy="198" r="5" fill="#6ee7a8"/></g>
+  <g class="fl d"><path d="M234 118 l4 10 10 4 -10 4 -4 10 -4 -10 -10 -4 10 -4 z" fill="#eaf3f8" opacity=".9"/></g>
+</svg>`;
+
+/* ---------- ЗАГРУЗКА ---------- */
+let DB = EMBED;
+async function loadData(){
+  try{
+    const r = await fetch('data.json',{cache:'no-store'});
+    if(!r.ok) throw new Error('no file');
+    const j = await r.json();
+    if(j && Array.isArray(j.lessons)) DB = j;
+  }catch(e){ DB = EMBED; }
+}
+
+/* ---------- ПРОГРЕСС ---------- */
+const KEY = 'memlab_v4';
+function def(){ return {stars:0,done:[],best:{},log:{},rounds:0,notes:'',font:0,tasks:{},week:1}; }
+function load(){ try{ return Object.assign(def(), JSON.parse(localStorage.getItem(KEY))||{}); }catch(e){ return def(); } }
+let S = load();
+function save(){ try{ localStorage.setItem(KEY, JSON.stringify(S)); }catch(e){} }
+function dkey(d){ d=d||new Date(); return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0'); }
+function logTick(){ const k=dkey(); S.log[k]=(S.log[k]||0)+1; }
+function rank(){ let r=DB.ranks[0]; DB.ranks.forEach(x=>{ if(x.stars<=S.stars) r=x; }); return r; }
+function nextRank(){ return DB.ranks.find(x=>x.stars>S.stars)||null; }
+function updateHeader(){
+  const r=rank(), st=document.getElementById('topstars'), rk=document.getElementById('toprank');
+  const val='★ '+S.stars;
+  if(st.textContent!==val){ st.textContent=val; st.classList.remove('pulse'); void st.offsetWidth; st.classList.add('pulse'); }
+  rk.textContent=r.name;
+}
+
+/* ---------- ВИЗУАЛЬНЫЕ ХЕЛПЕРЫ ---------- */
+function mascot(mood){
+  const m=mood||'ok';
+  const eye=m==='happy'?5.6:6;
+  const mouth=m==='happy'?'M52 74 q8 9 16 0':(m==='sad'?'M52 79 q8 -8 16 0':'M52 77 h16');
+  return `<svg class="owl" viewBox="0 0 120 120" width="92" height="92" aria-hidden="true">
+    <circle cx="60" cy="64" r="42" fill="#16303f" stroke="#35a06f" stroke-width="3"/>
+    <circle cx="46" cy="54" r="13" fill="#0b1118"/><circle cx="74" cy="54" r="13" fill="#0b1118"/>
+    <circle class="pup" cx="46" cy="54" r="${eye}" fill="#6ee7a8"/>
+    <circle class="pup" cx="74" cy="54" r="${eye}" fill="#6ee7a8"/>
+    <path d="M60 62 l7 9 -14 0 z" fill="#f2c14e"/>
+    <path d="${mouth}" stroke="#f2c14e" stroke-width="3" fill="none" stroke-linecap="round"/>
+    <path d="M24 74 q-8 14 6 20" stroke="#0b1118" stroke-width="3" fill="none" opacity=".5"/>
+    <path d="M96 74 q8 14 -6 20" stroke="#0b1118" stroke-width="3" fill="none" opacity=".5"/>
+  </svg>`;
+}
+function starsHtml(n){
+  let s='';
+  for(let i=0;i<3;i++) s+=`<i class="st ${i<n?'on':''}" style="animation-delay:${i*.09}s">★</i>`;
+  return `<span class="stars">${s}</span>`;
+}
+function burst(){
+  const c=document.createElement('div'); c.className='confetti';
+  const cols=['#6ee7a8','#58c1f0','#f2c14e','#f472b6','#a78bfa','#ef7d5b'];
+  for(let i=0;i<26;i++){
+    const s=document.createElement('i');
+    s.style.left=(Math.random()*100)+'%';
+    s.style.background=cols[i%cols.length];
+    s.style.animationDelay=(Math.random()*.5)+'s';
+    s.style.animationDuration=(1.6+Math.random()*1.2)+'s';
+    c.appendChild(s);
+  }
+  document.body.appendChild(c);
+  setTimeout(()=>c.remove(),3400);
+}
+document.addEventListener('click',e=>{
+  const b=e.target.closest('.btn');
+  if(!b) return;
+  const r=b.getBoundingClientRect();
+  const d=Math.max(r.width,r.height);
+  const s=document.createElement('span');
+  s.className='ripple';
+  s.style.width=s.style.height=d+'px';
+  s.style.left=(e.clientX-r.left-d/2)+'px';
+  s.style.top=(e.clientY-r.top-d/2)+'px';
+  b.appendChild(s);
+  setTimeout(()=>s.remove(),700);
+});
+
+/* ---------- МАРШРУТЫ ---------- */
+const view = ()=>document.getElementById('view');
+function route(){
+  const h=(location.hash||'#home').slice(1);
+  document.querySelectorAll('#nav a').forEach(a=>a.classList.toggle('on',a.getAttribute('href')==='#'+h));
+  if(h==='lessons') renderLessons();
+  else if(h.indexOf('lesson-')===0) renderLesson(+h.split('-')[1]);
+  else if(h==='games') renderGames();
+  else if(h.indexOf('game-')===0) renderGame(h.slice(5));
+  else if(h==='tips') renderTips();
+  else if(h==='notes') renderNotes();
+  else if(h==='cabinet') renderCabinet();
+  else renderHome();
+  updateHeader();
+  window.scrollTo(0,0);
+}
+window.addEventListener('hashchange',route);
+
+/* ---------- ГЛАВНАЯ ---------- */
+function renderHome(){
+  const r=rank(), nr=nextRank(), done=S.done.length;
+  const cols=[];
+  for(let i=13;i>=0;i--){ const d=new Date(); d.setDate(d.getDate()-i); cols.push({v:S.log[dkey(d)]||0,day:d.getDate()}); }
+  const max=Math.max(1,...cols.map(x=>x.v));
+  const chart=cols.map(x=>`<div class="col"><div class="bar ${x.v?'':'zero'}" style="height:${Math.round(x.v/max*100)}%" title="${x.v} заданий"></div><span>${x.day}</span></div>`).join('');
+  const ranks=DB.ranks.map(x=>`<span class="rank ${x.stars<=S.stars?'past':''} ${x.name===r.name?'on':''}">${x.name} · ${x.stars}</span>`).join('');
+  const pct = nr ? Math.min(100, Math.round((S.stars-r.stars)/(nr.stars-r.stars)*100)) : 100;
+  view().innerHTML=`
+  <div class="hero">
+    <div>
+      <span class="pill">Когнитивные тренажёры</span>
+      <h1>${DB.meta.name}</h1>
+      <p class="lead">Три канала памяти: цифры, слова и карточки. Каждое занятие меньше 15 минут и показывает результат в звёздах, а не «на глаз».</p>
+      <div class="row"><a class="btn" href="#lessons">Начать занятие</a><a class="btn ghost" href="#games">Все тренажёры</a></div>
+    </div>
+    <div class="art">${ART}</div>
+  </div>
+  <div class="cards3">
+    <div class="stat" style="--c:#6ee7a8"><b>${S.stars}</b><small>звёзд</small></div>
+    <div class="stat" style="--c:#58c1f0"><b>${done}/30</b><small>уроков выполнено</small></div>
+    <div class="stat" style="--c:#f2c14e"><b>${S.rounds}</b><small>игр сыграно</small></div>
+    <div class="stat" style="--c:#a78bfa"><b>${r.name}</b><small>текущий статус</small></div>
+  </div>
+  <div class="panel">
+    <h3>Прогресс до «${nr?nr.name:'максимум'}»</h3>
+    <div class="bar-progress"><i style="width:${pct}%"></i></div>
+    <p class="hint">${nr?('ещё '+Math.max(0,nr.stars-S.stars)+' звёзд'):'высший статус достигнут'}</p>
+    <div class="ranks">${ranks}</div>
+  </div>
+  <h2>Активность за 14 дней</h2>
+  <div class="chart14">${chart}</div>
+  <p class="hint">Высота столбца — сколько заданий сделано за день.</p>
+  <div class="owlbox">${mascot('ok')}<div class="bubble">Я Сова Ума. Начните с урока 1, а потом сыграйте в «Пары»: так лучше запоминается.</div></div>
+  <h2>Что измеряем</h2>
+  <div class="cards3">
+    <div class="stat" style="--c:#58c1f0"><b>123</b><small>числовая лента</small><p class="hint">Цифры показываются на секунды, затем их нужно повторить.</p></div>
+    <div class="stat" style="--c:#f2c14e"><b>АБВ</b><small>поле слов</small><p class="hint">Слова появляются на экране, затем их нужно назвать все.</p></div>
+    <div class="stat" style="--c:#f472b6"><b>▦</b><small>сетка карточек</small><p class="hint">Нужно найти пары за минимальное число ходов.</p></div>
+  </div>`;
+}
+
+/* ---------- УРОКИ ---------- */
+function setWeek(n){ S.week=n; save(); renderLessons(); }
+function renderLessons(){
+  const w=S.week||1;
+  const items=DB.lessons.filter(l=>l.w===w).map(l=>`
+    <div class="item ${S.done.includes(l.id)?'done':''}">
+      <span class="num">${l.id}</span>
+      <div class="grow">
+        <h3><a class="link" href="#lesson-${l.id}">${l.t}</a>${S.done.includes(l.id)?'<span class="tag">выполнено</span>':''}</h3>
+        <p class="hint">${l.g} · ${l.min} мин</p>
+      </div>
+    </div>`).join('');
+  view().innerHTML=`
+  <h1>Уроки</h1>
+  <p class="lead">30 занятий на месяц. Неделя 1 — база, дальше речь, внимание и закрепление.</p>
+  <div class="row">${[1,2,3,4].map(n=>`<button class="btn sm ${n===w?'':'ghost'}" onclick="setWeek(${n})">Неделя ${n}</button>`).join('')}</div>
+  <div class="list">${items}</div>`;
+}
+function renderLesson(id){
+  const l=DB.lessons.find(x=>x.id===id);
+  if(!l){ location.hash='#lessons'; return; }
+  S.tasks=S.tasks||{};
+  const key='t'+id, st=S.tasks[key]||[];
+  const tasks=l.a.map((t,i)=>`<label class="opt" style="display:flex;gap:10px;align-items:flex-start;cursor:pointer">
+    <input type="checkbox" ${st.includes(i)?'checked':''} onchange="tickTask(${id},${i},this.checked)">
+    <span>${t}</span></label>`).join('');
+  view().innerHTML=`
+  <p><a class="link" href="#lessons">← все уроки</a></p>
+  <h1>${l.t}</h1>
+  <p class="lead">${l.g}</p>
+  <div class="panel">
+    <h3>Задания</h3>
+    <div class="opts">${tasks}</div>
+    <div class="row"><button class="btn" onclick="completeLesson(${id})">Отметить урок выполненным</button></div>
+  </div>
+  <div class="owlbox">${mascot('ok')}<div class="bubble">Отмечайте пункты по одному — так видно, на чём остановились.</div></div>
+  <p class="hint">Ориентировочное время: ${l.min} минут. Неделя ${l.w}.</p>`;
+  save();
+}
+function tickTask(id,i,on){
+  const k='t'+id; S.tasks[k]=S.tasks[k]||[];
+  if(on){ if(!S.tasks[k].includes(i)) S.tasks[k].push(i); }
+  else { S.tasks[k]=S.tasks[k].filter(x=>x!==i); }
+  save();
+}
+function completeLesson(id){
+  if(!S.done.includes(id)){ S.done.push(id); S.stars+=1; logTick(); save(); }
+  route();
+}
+
+/* ---------- ИГРЫ ---------- */
+function renderGames(){
+  view().innerHTML=`
+  <h1>Игры</h1>
+  <p class="lead">Семь коротких тренажёров. У каждой игры пять уровней сложности.</p>
+  <div class="cards3">${DB.games.map(g=>`
+    <div class="gcard" style="--g1:${GCOL[g.id]||'#6ee7a8'}">
+      <div class="gicon">${GICON[g.id]||'🎯'}</div>
+      <h3>${g.title}</h3>
+      <p class="hint">${g.skill}</p>
+      <p>${g.desc}</p>
+      <div>${starsHtml(S.best[g.id]||0)}</div>
+      <div class="row"><a class="btn sm" href="#game-${g.id}">Играть</a></div>
+    </div>`).join('')}</div>
+  <div class="owlbox">${mascot('happy')}<div class="bubble">Три звезды дают за быстрый и точный результат. Начните с первого уровня.</div></div>`;
+}
+let LVL=1;
+function renderGame(id){
+  const g=DB.games.find(x=>x.id===id);
+  if(!g){ location.hash='#games'; return; }
+  view().innerHTML=`
+  <p><a class="link" href="#games">← все игры</a></p>
+  <h1>${g.title}</h1>
+  <p class="hint">${g.skill} · ${g.desc}</p>
+  <div class="row" id="lvls">${[1,2,3,4,5].map(n=>`<button class="btn sm ghost" onclick="startGame('${id}',${n})">Уровень ${n}</button>`).join('')}</div>
+  <div id="stage"></div>`;
+  startGame(id,1);
+}
+function startGame(id,n){
+  LVL=n;
+  document.querySelectorAll('#lvls .btn').forEach((b,i)=>b.classList.toggle('ghost',i!==n-1));
+  const map={pairs:startPairs,echo:startEcho,odd:startOdd,anagram:startAnagram,count:startCount,reaction:startReaction,sim:startSim};
+  if(map[id]) map[id](n);
+}
+function retry(id){ startGame(id,LVL); }
+function finishGame(id,stars,msg){
+  if(stars>0){
+    S.rounds++; S.stars+=stars; logTick();
+    S.best[id]=Math.max(S.best[id]||0,stars);
+    save();
+  }
+  const mood = stars>=2?'happy':(stars>=1?'ok':'sad');
+  document.getElementById('stage').innerHTML=`
+  <div class="result">
+    ${starsHtml(stars)}
+    <div class="owlbox" style="justify-content:center">${mascot(mood)}<div class="bubble">${msg}</div></div>
+    <p class="hint">За этот раунд начислено звёзд: ${stars}.</p>
+    <div class="row" style="justify-content:center">
+      <button class="btn" onclick="retry('${id}')">Ещё раз</button>
+      <a class="btn ghost" href="#games">К играм</a>
+    </div>
+  </div>`;
+  if(stars>=2) burst();
+  updateHeader();
+}
+
+/* Пары */
+function startPairs(level){
+  const pairs=[4,6,8,10,12][level-1];
+  const pool=['🍎','🌿','🔑','☕','🌙','🐈','📘','🎵','⚡','🧩','🌟','🕰'];
+  const sym=pool.slice(0,pairs);
+  const deck=[].concat(sym,sym).sort(()=>Math.random()-.5);
+  const stage=document.getElementById('stage');
+  stage.innerHTML=`<div class="panel">
+    <div class="gbar"><span class="pill">Уровень ${level}</span><span class="pill">Ходы: <b id="mv">0</b></span></div>
+    <div class="cards" style="--cols:${pairs<=4?2:4}" id="grid"></div>
+  </div>`;
+  const grid=document.getElementById('grid');
+  let open=[], moves=0, lock=false, found=0;
+  deck.forEach((s,idx)=>{
+    const b=document.createElement('button');
+    b.className='card';
+    b.style.animationDelay=(idx*0.03)+'s';
+    b.innerHTML='<span class="face front"></span><span class="face back">'+s+'</span>';
+    b.onclick=()=>{
+      if(lock||b.classList.contains('flip')||b.classList.contains('done')) return;
+      b.classList.add('flip');
+      open.push({b:b,s:s});
+      if(open.length===2){
+        moves++; document.getElementById('mv').textContent=moves;
+        lock=true;
+        if(open[0].s===open[1].s){
+          setTimeout(()=>{
+            open.forEach(o=>{ o.b.classList.add('done'); });
+            open=[]; lock=false; found++;
+            if(found===pairs){
+              const st = moves<=pairs*1.6 ? 3 : moves<=pairs*2.2 ? 2 : 1;
+              finishGame('pairs',st,'Все пары найдены за '+moves+' ходов.');
+            }
+          },380);
+        }else{
+          setTimeout(()=>{
+            open.forEach(o=>o.b.classList.remove('flip'));
+            open=[]; lock=false;
+          },760);
+        }
+      }
+    };
+    grid.appendChild(b);
+  });
+}
+
+/* Эхо */
+function startEcho(level){
+  const total=3; let round=0, ok=0;
+  const stage=document.getElementById('stage');
+  function nextRound(){
+    if(round>=total){
+      finishGame('echo', ok>=3?3:ok>=2?2:1, 'Правильно '+ok+' из '+total+'.');
+      return;
+    }
+    round++;
+    const len=2+level+round-1;
+    const seq=[];
+    for(let i=0;i<len;i++) seq.push(Math.floor(Math.random()*10));
+    stage.innerHTML=`<div class="panel">
+      <div class="gbar"><span class="pill">Уровень ${level}</span><span class="pill">Раунд ${round}/${total}</span></div>
+      <div class="bigseq" id="seq">…</div>
+      <p class="hint" id="hint">Смотрите на цифры.</p>
+      <div class="pad" id="pad"></div>
+    </div>`;
+    const seqEl=document.getElementById('seq');
+    const pad=document.getElementById('pad');
+    let pos=0;
+    const timer=setInterval(()=>{
+      seqEl.innerHTML = pos<seq.length ? '<b>'+seq[pos]+'</b>' : '';
+      pos++;
+      if(pos>seq.length){ clearInterval(timer); showPad(); }
+    },700);
+    function showPad(){
+      seqEl.innerHTML='';
+      document.getElementById('hint').textContent='Повторите последовательность.';
+      const disp=document.createElement('div');
+      disp.className='ans';
+      pad.parentNode.insertBefore(disp,pad);
+      let input='';
+      [1,2,3,4,5,6,7,8,9,0].forEach(d=>{
+        const b=document.createElement('button');
+        b.className='key'; b.textContent=d;
+        b.onclick=()=>{
+          if(input.length>=seq.length) return;
+          input+=d; disp.textContent=input;
+          if(input.length===seq.length){
+            if(input===seq.join('')){ ok++; disp.className='ans ok'; }
+            else { disp.className='ans bad'; disp.textContent=input+' → '+seq.join(''); }
+            pad.innerHTML='';
+            setTimeout(nextRound,950);
+          }
+        };
+        pad.appendChild(b);
+      });
+    }
+  }
+  nextRound();
+}
+
+/* Лишнее слово и синонимы */
+function startOdd(level){
+  const batch=[].concat(ODD).sort(()=>Math.random()-.5).slice(0,4+Math.min(level,1));
+  const items=batch.map(x=>({q:'Найдите лишнее слово',opts:x.w,a:x.a}));
+  runQuiz('odd',level,items);
+}
+function startSim(level){
+  const batch=[].concat(SYN).sort(()=>Math.random()-.5).slice(0,5);
+  const items=batch.map(x=>({q:'Подберите синоним к слову «'+x.word+'»',opts:[x.a].concat(x.o),a:x.a}));
+  runQuiz('sim',level,items);
+}
+function runQuiz(id,level,items){
+  let i=0, score=0;
+  const stage=document.getElementById('stage');
+  function q(){
+    if(i>=items.length){
+      finishGame(id, score>=items.length?3:score>=items.length-1?2:score>=2?1:0, 'Верно '+score+' из '+items.length+'.');
+      return;
+    }
+    const it=items[i];
+    stage.innerHTML=`<div class="panel">
+      <div class="gbar"><span class="pill">Уровень ${level}</span><span class="pill">${i+1}/${items.length}</span></div>
+      <h3>${it.q}</h3>
+      <div class="opts" id="opts"></div>
+    </div>`;
+    const opts=[].concat(it.opts).sort(()=>Math.random()-.5);
+    const box=document.getElementById('opts');
+    opts.forEach(o=>{
+      const b=document.createElement('button');
+      b.className='opt'; b.textContent=o;
+      b.onclick=()=>{
+        Array.prototype.forEach.call(box.children,x=>x.disabled=true);
+        if(o===it.a){ b.classList.add('ok'); score++; }
+        else {
+          b.classList.add('bad');
+          Array.prototype.forEach.call(box.children,x=>{ if(x.textContent===it.a) x.classList.add('ok'); });
+        }
+        setTimeout(()=>{ i++; q(); },820);
+      };
+      box.appendChild(b);
+    });
+  }
+  q();
+}
+
+/* Собери слово */
+function startAnagram(level){
+  const batch=[].concat(ANAGRAM).sort(()=>Math.random()-.5).slice(0,5);
+  let i=0, score=0;
+  const stage=document.getElementById('stage');
+  function q(){
+    if(i>=batch.length){
+      finishGame('anagram', score>=5?3:score>=4?2:score>=2?1:0, 'Верно '+score+' из '+batch.length+'.');
+      return;
+    }
+    const w=batch[i];
+    const letters=w.toUpperCase().split('').sort(()=>Math.random()-.5);
+    const tiles=letters.map((ch,k)=>`<span class="tile" style="animation-delay:${k*.05}s">${ch}</span>`).join('');
+    stage.innerHTML=`<div class="panel">
+      <div class="gbar"><span class="pill">Уровень ${level}</span><span class="pill">${i+1}/${batch.length}</span></div>
+      <p class="hint">Составьте слово из букв:</p>
+      <div class="tiles">${tiles}</div>
+      <input id="inp" class="key" placeholder="Введите слово" autocomplete="off">
+      <div class="row"><button class="btn" id="okbtn">Проверить</button></div>
+      <p class="hint" id="fb"></p>
+    </div>`;
+    const inp=document.getElementById('inp');
+    inp.focus();
+    const check=()=>{
+      const val=inp.value.trim().toLowerCase();
+      if(!val) return;
+      const fb=document.getElementById('fb');
+      if(val===w){ fb.textContent='Верно!'; score++; }
+      else { fb.textContent='Правильный ответ: '+w; }
+      document.getElementById('okbtn').disabled=true; inp.disabled=true;
+      setTimeout(()=>{ i++; q(); },950);
+    };
+    document.getElementById('okbtn').onclick=check;
+    inp.onkeydown=(e)=>{ if(e.key==='Enter') check(); };
+  }
+  q();
+}
+
+/* Быстрый счёт */
+function startCount(level){
+  const total=5; let i=0, score=0, timer=null;
+  const stage=document.getElementById('stage');
+  function q(){
+    if(i>=total){
+      finishGame('count', score>=5?3:score>=4?2:score>=3?1:0, 'Верно '+score+' из '+total+'.');
+      return;
+    }
+    const max=[10,20,50,100,200][level-1];
+    const a=1+Math.floor(Math.random()*max);
+    const b=1+Math.floor(Math.random()*max);
+    const mul = level>=3 && Math.random()<0.45;
+    const ans = mul ? a*b : a+b;
+    const set={}; set[ans]=1;
+    while(Object.keys(set).length<4){
+      const v=ans+Math.floor(Math.random()*11)-5;
+      if(v>0) set[v]=1;
+    }
+    const opts=Object.keys(set).map(Number).sort(()=>Math.random()-.5);
+    stage.innerHTML=`<div class="panel">
+      <div class="gbar"><span class="pill">Уровень ${level}</span><span class="pill">${i+1}/${total}</span></div>
+      <div class="timer" id="twrap"><i id="tbar" style="width:100%"></i></div>
+      <div class="eq">${a} ${mul?'×':'+'} ${b} = ?</div>
+      <div class="opts" id="opts"></div>
+    </div>`;
+    const box=document.getElementById('opts');
+    let left=100;
+    clearInterval(timer);
+    timer=setInterval(()=>{
+      left-=1;
+      const bar=document.getElementById('tbar'), wrap=document.getElementById('twrap');
+      if(bar) bar.style.width=Math.max(0,left)+'%';
+      if(wrap && left<30) wrap.classList.add('low');
+      if(left<=0){ clearInterval(timer); i++; q(); }
+    },100);
+    opts.forEach(o=>{
+      const b2=document.createElement('button');
+      b2.className='opt'; b2.textContent=o;
+      b2.onclick=()=>{
+        clearInterval(timer);
+        Array.prototype.forEach.call(box.children,x=>x.disabled=true);
+        if(o===ans){ b2.classList.add('ok'); score++; }
+        else {
+          b2.classList.add('bad');
+          Array.prototype.forEach.call(box.children,x=>{ if(+x.textContent===ans) x.classList.add('ok'); });
+        }
+        setTimeout(()=>{ i++; q(); },720);
+      };
+      box.appendChild(b2);
+    });
+  }
+  q();
+}
+
+/* Реакция */
+function startReaction(level){
+  const stage=document.getElementById('stage');
+  const times=[]; let tries=0;
+  function attempt(){
+    stage.innerHTML=`<div class="panel">
+      <div class="gbar"><span class="pill">Уровень ${level}</span><span class="pill">Попытка ${tries+1}/3</span></div>
+      <div class="field"><button class="target" id="tgt">Ждите…</button></div>
+      <p class="hint">Нажмите на круг, как только он станет зелёным.</p>
+    </div>`;
+    const t=document.getElementById('tgt');
+    let ready=false, start=0;
+    const to=setTimeout(()=>{
+      ready=true; start=performance.now();
+      t.classList.add('ready'); t.textContent='Нажмите!';
+    },1200+Math.random()*2000);
+    t.onclick=()=>{
+      if(!ready){ clearTimeout(to); t.textContent='Рано!'; setTimeout(attempt,900); return; }
+      const ms=Math.round(performance.now()-start);
+      times.push(ms); tries++;
+      t.textContent=ms+' мс'; t.disabled=true; t.classList.remove('ready');
+      setTimeout(()=>{
+        if(tries<3) attempt();
+        else {
+          const avg=Math.round(times.reduce((x,y)=>x+y,0)/times.length);
+          finishGame('reaction', avg<350?3:avg<500?2:1, 'Среднее время: '+avg+' мс.');
+        }
+      },900);
+    };
+  }
+  attempt();
+}
+
+/* ---------- ПОДСКАЗКИ ---------- */
+function renderTips(){
+  view().innerHTML=`
+  <h1>Подсказки</h1>
+  <p class="lead">Простые привычки, которые помогают памяти каждый день.</p>
+  <div class="list">${DB.tips.map(t=>`<div class="item"><div class="grow"><h3>${t.t}</h3><p>${t.d}</p></div></div>`).join('')}</div>
+  <div class="owlbox">${mascot('happy')}<div class="bubble">Выберите одну привычку и держите её неделю. Больше не надо.</div></div>`;
+}
+
+/* ---------- РАССКАЗЫ ---------- */
+function renderNotes(){
+  view().innerHTML=`
+  <h1>Рассказы</h1>
+  <p class="lead">Свободное письмо по темам. Текст сохраняется в браузере.</p>
+  <div class="row">${DB.notes.map(n=>`<span class="pill">${n}</span>`).join('')}</div>
+  <div class="panel">
+    <textarea id="nt" placeholder="Начните с одной темы выше..." style="width:100%;min-height:180px;border:1px solid var(--line);border-radius:14px;padding:14px;font:inherit;background:#141f2b;color:var(--ink)">${S.notes||''}</textarea>
+    <div class="row"><button class="btn" onclick="saveNotes()">Сохранить</button><span class="hint" id="ns"></span></div>
+  </div>`;
+}
+function saveNotes(){
+  S.notes=document.getElementById('nt').value;
+  save();
+  const el=document.getElementById('ns');
+  if(el) el.textContent='Сохранено.';
+}
+
+/* ---------- КАБИНЕТ ---------- */
+function renderCabinet(){
+  const r=rank();
+  const best=DB.games.map(g=>`<div class="item"><div class="grow"><b>${g.title}</b><p class="hint">${starsHtml(S.best[g.id]||0)}</p></div></div>`).join('');
+  view().innerHTML=`
+  <h1>Личный кабинет</h1>
+  <div class="cards3">
+    <div class="stat" style="--c:#6ee7a8"><b>${S.stars}</b><small>звёзд всего</small></div>
+    <div class="stat" style="--c:#a78bfa"><b>${r.name}</b><small>статус</small></div>
+    <div class="stat" style="--c:#58c1f0"><b>${S.done.length}/30</b><small>уроков</small></div>
+    <div class="stat" style="--c:#f2c14e"><b>${S.rounds}</b><small>игр сыграно</small></div>
+  </div>
+  <h2>Лучшие результаты в играх</h2>
+  <div class="list">${best}</div>
+  <h2>Файлы и данные</h2>
+  <div class="panel">
+    <p>Кнопка ниже собирает файл <b>data.json</b> с теми же данными и скачивает его.</p>
+    <div class="row">
+      <button class="btn" onclick="downloadData()">Скачать data.json</button>
+      <button class="btn ghost" onclick="downloadProgress()">Скачать прогресс</button>
+    </div>
+  </div>
+  <h2>Сброс</h2>
+  <div class="panel">
+    <p class="hint">Удаляет звёзды, отметки уроков и тексты в этом браузере.</p>
+    <div class="row"><button class="btn ghost" onclick="resetAll()">Сбросить прогресс</button></div>
+  </div>`;
+}
+function downloadData(){
+  const blob=new Blob([JSON.stringify(EMBED,null,2)],{type:'application/json'});
+  const a=document.createElement('a');
+  a.href=URL.createObjectURL(blob); a.download='data.json';
+  document.body.appendChild(a); a.click(); a.remove();
+}
+function downloadProgress(){
+  const blob=new Blob([JSON.stringify(S,null,2)],{type:'application/json'});
+  const a=document.createElement('a');
+  a.href=URL.createObjectURL(blob); a.download='progress.json';
+  document.body.appendChild(a); a.click(); a.remove();
+}
+function resetAll(){
+  if(!confirm('Сбросить весь прогресс?')) return;
+  localStorage.removeItem(KEY); S=def(); save(); route();
+}
+
+/* ---------- СТАРТ ---------- */
+function applyFont(){
+  document.body.style.fontSize=['17px','19px','21px'][S.font]||'17px';
+}
+(async function init(){
+  await loadData();
+  document.getElementById('fontBtn').onclick=()=>{ S.font=((S.font||0)+1)%3; applyFont(); save(); };
+  applyFont();
+  if(!location.hash) location.hash='#home';
+  route();
+})();
+</script>
+</body>
+</html>
